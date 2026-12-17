@@ -1,0 +1,27 @@
+# 敏感信息绝不进镜像
+.env
+*.env
+!.env.example
+
+# 运行时数据（规范文档通过卷挂载提供，不打入镜像）
+data/
+!data/specs/.gitkeep
+
+# 版本管理与本地文件
+.git
+.gitignore
+__pycache__/
+*.pyc
+.idea/
+.vscode/
+.DS_Store
+*.log
+logs/
+
+# 文档类，非运行必需
+README.md
+changelog.md
+agents.md
+info.md
+Dockerfile
+.dockerignore

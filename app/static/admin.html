@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SQL Advisor - 管理后台</title>
+<style>
+:root {
+  --nav-bg: #1e293b; --nav-active: #334155; --body-bg: #f1f5f9;
+  --card-bg: #ffffff; --border: #e2e8f0; --primary: #2563eb;
+  --text: #0f172a; --text-sec: #64748b; --code-bg: #f8fafc;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+       background: var(--body-bg); color: var(--text); display: flex; height: 100vh; overflow: hidden; }
+
+.nav { width: 220px; background: var(--nav-bg); color: #cbd5e1; flex-shrink: 0;
+       display: flex; flex-direction: column; }
+.nav .logo { padding: 20px 16px; font-size: 17px; font-weight: 700; color: #fff;
+             border-bottom: 1px solid #334155; }
+.nav .logo span { color: #60a5fa; }
+.nav-item { padding: 12px 16px; cursor: pointer; display: flex; align-items: center;
+            gap: 10px; font-size: 14px; border-left: 3px solid transparent; }
+.nav-item:hover { background: var(--nav-active); }
+.nav-item.active { background: var(--nav-active); border-left-color: #60a5fa; color: #fff; }
+.nav-item .icon { width: 22px; text-align: center; }
+.nav-footer { margin-top: auto; padding: 14px 16px; border-top: 1px solid #334155;
+              display: flex; flex-direction: column; gap: 8px; }
+.nav-footer a, .nav-footer button { color: #94a3b8; font-size: 12px; text-decoration: none;
+       background: none; border: none; cursor: pointer; text-align: left; padding: 0; }
+.nav-footer a:hover, .nav-footer button:hover { color: #e2e8f0; }
+
+.main { flex: 1; overflow-y: auto; padding: 24px 32px; }
+.page-header { margin-bottom: 20px; }
+.page-header h2 { font-size: 20px; margin-bottom: 4px; }
+.page-header p { color: var(--text-sec); font-size: 13px; }
+
+.card { background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px;
+        padding: 18px; margin-bottom: 20px; }
+.card h3 { font-size: 15px; margin-bottom: 12px; }
+.drop-zone { border: 2px dashed var(--border); border-radius: 8px; padding: 22px; text-align: center;
+             color: var(--text-sec); font-size: 13px; cursor: pointer; transition: .15s; }
+.drop-zone.hover { border-color: var(--primary); background: #eff6ff; color: var(--primary); }
+.doc-list { list-style: none; }
+.doc-list li { display: flex; align-items: center; padding: 10px 12px; border: 1px solid var(--border);
+               border-radius: 6px; margin-bottom: 8px; font-size: 13px; }
+.doc-list li .name { flex: 1; }
+.doc-list li .size { color: var(--text-sec); font-size: 12px; margin-right: 12px; }
+.doc-list button.act { font-size: 12px; padding: 4px 10px; border-radius: 4px; cursor: pointer;
+                      border: 1px solid var(--border); background: #fff; margin-left: 6px; }
+.doc-list button.view { color: var(--primary); }
+.doc-list button.del { color: #dc2626; }
+.mono { font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
+.empty { color: var(--text-sec); font-size: 13px; padding: 16px; text-align: center;
+         border: 1px dashed var(--border); border-radius: 6px; }
+
+/* 登录页 */
+.login-wrap { display: flex; align-items: center; justify-content: center; width: 100%; height: 100vh;
+              background: var(--body-bg); }
+.login-box { background: #fff; border: 1px solid var(--border); border-radius: 12px;
+             padding: 36px 40px; width: 360px; box-shadow: 0 8px 30px rgba(15,23,42,.06); }
+.login-box h2 { font-size: 20px; margin-bottom: 6px; text-align: center; }
+.login-box .sub { color: var(--text-sec); font-size: 12px; text-align: center; margin-bottom: 24px; }
+.login-box label { font-size: 13px; color: var(--text-sec); display: block; margin: 14px 0 6px; }
+.login-box input { width: 100%; border: 1px solid var(--border); border-radius: 6px; padding: 10px 12px;
+                   font-size: 14px; outline: none; }
+.login-box input:focus { border-color: var(--primary); }
+.login-box button { width: 100%; margin-top: 22px; background: var(--primary); color: #fff; border: none;
+                    border-radius: 6px; padding: 10px; font-size: 14px; cursor: pointer; }
+.login-box button:disabled { opacity: .5; }
+.err { color: #dc2626; font-size: 12px; min-height: 18px; margin-top: 12px; text-align: center; }
+
+/* 文档内容弹层 */
+.modal { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: flex;
+         align-items: center; justify-content: center; z-index: 50; padding: 24px; }
+.modal[hidden] { display: none; }  /* display:flex 会覆盖 hidden 默认样式，必须显式恢复 */
+.modal-box { background: #fff; border-radius: 10px; width: min(760px, 92vw); max-height: 82vh;
+             display: flex; flex-direction: column; overflow: hidden; }
+.modal-head { display: flex; justify-content: space-between; align-items: center;
+              padding: 12px 16px; border-bottom: 1px solid var(--border); font-size: 13px; }
+.modal-close { border: none; background: none; font-size: 15px; cursor: pointer; color: var(--text-sec); }
+.doc-content { padding: 16px; overflow: auto; white-space: pre-wrap; word-break: break-word;
+              font-size: 12.5px; line-height: 1.7; margin: 0; }
+
+.toast { position: fixed; top: 18px; right: 18px; background: #0f172a; color: #fff; font-size: 13px;
+    border-radius: 8px; padding: 10px 18px; opacity: 0; transition: .25s; pointer-events: none; z-index: 99; }
+.toast.show { opacity: .95; }
+</style>
+</head>
+<body>
+
+<!-- 登录页 -->
+<div class="login-wrap" id="loginPage">
+  <div class="login-box">
+    <h2>🗄️ SQL Advisor</h2>
+    <p class="sub">规范文档管理后台</p>
+    <label>账号</label>
+    <input id="u" autocomplete="username">
+    <label>密码</label>
+    <input id="p" type="password" autocomplete="current-password">
+    <div class="err" id="loginErr"></div>
+    <button id="loginBtn">登 录</button>
+  </div>
+</div>
+
+<!-- 管理界面 -->
+<div id="adminPage" style="display:none;width:100%;height:100vh">
+  <nav class="nav">
+    <div class="logo">🗄️ SQL <span>Advisor</span></div>
+    <div id="navItems"></div>
+    <div class="nav-footer">
+      <a href="/" target="_blank">← 前台对话页</a>
+      <button id="logoutBtn">退出登录</button>
+    </div>
+  </nav>
+  <main class="main">
+    <div class="page-header">
+      <h2 id="pageTitle"></h2>
+      <p>上传 / 查看 / 下载 / 删除该引擎的规范文档（.md）</p>
+    </div>
+    <div class="card">
+      <h3 id="upTitle">上传规范文档</h3>
+      <div class="drop-zone" id="dropZone">点击或拖拽 .md 文件到此处上传</div>
+      <input type="file" id="fileInput" accept=".md" hidden>
+      <ul class="doc-list" id="docList" style="margin-top:16px"></ul>
+    </div>
+  </main>
+</div>
+
+<!-- 文档内容弹层 -->
+<div class="modal" id="docModal" hidden>
+  <div class="modal-box">
+    <div class="modal-head"><span id="docTitle" class="mono"></span>
+      <button class="modal-close" id="docClose">✕</button></div>
+    <pre class="doc-content mono" id="docContent"></pre>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const ENGINES = [
+  { key: 'mysql',      title: 'MySQL',      icon: '🐬' },
+  { key: 'postgresql', title: 'PostgreSQL', icon: '🐘' },
+  { key: 'sqlserver',  title: 'SQL Server', icon: '🗄️' },
+  { key: 'mongodb',    title: 'MongoDB',    icon: '🍃' },
+];
+let current = 'mysql';
+const $ = id => document.getElementById(id);
+
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+/* ---------- 会话 ---------- */
+async function checkSession() {
+  const r = await fetch('/api/auth/status');
+  const d = await r.json();
+  return d.admin;
+}
+
+async function doLogin() {
+  const u = $('u').value.trim(), p = $('p').value;
+  if (!u || !p) { $('loginErr').textContent = '请输入账号和密码'; return; }
+  $('loginBtn').disabled = true;
+  $('loginErr').textContent = '';
+  try {
+    const r = await fetch('/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: u, password: p }),
+    });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.detail || '登录失败');
+    enterAdmin();
+  } catch (e) { $('loginErr').textContent = e.message; }
+  finally { $('loginBtn').disabled = false; }
+}
+
+function enterAdmin() {
+  $('loginPage').style.display = 'none';
+  $('adminPage').style.display = 'flex';
+  renderNav();
+  switchEngine(current);
+}
+
+async function doLogout() {
+  await fetch('/api/auth/logout', { method: 'POST' });
+  location.reload();
+}
+
+/* ---------- 引擎切换 ---------- */
+function renderNav() {
+  $('navItems').innerHTML = ENGINES.map(e =>
+    `<div class="nav-item" data-engine="${e.key}"><span class="icon">${e.icon}</span>${e.title}</div>`).join('');
+  document.querySelectorAll('.nav-item').forEach(el =>
+    el.addEventListener('click', () => switchEngine(el.dataset.engine)));
+}
+
+function switchEngine(engine) {
+  current = engine;
+  const e = ENGINES.find(x => x.key === engine);
+  document.querySelectorAll('.nav-item').forEach(el =>
+    el.classList.toggle('active', el.dataset.engine === engine));
+  $('pageTitle').textContent = e.icon + ' ' + e.title + ' 规范管理';
+  $('upTitle').textContent = '上传 ' + e.title + ' 规范文档';
+  loadSpecs(engine);
+}
+
+/* ---------- 规范文档 CRUD ---------- */
+async function loadSpecs(engine) {
+  const r = await fetch(`/api/specs/${engine}`);
+  const d = await r.json();
+  renderDocs(d.specs || []);
+}
+
+function renderDocs(specs) {
+  const ul = $('docList');
+  if (!specs.length) {
+    ul.innerHTML = '<li class="empty" style="border:none">该引擎暂无规范文档</li>';
+    return;
+  }
+  ul.innerHTML = specs.map(s => `
+    <li><span class="name mono">📄 ${s.name}</span>
+      <span class="size">${s.size_kb} KB</span>
+      <button class="act view" data-name="${s.name}">查看</button>
+      <button class="act" data-dl="${s.name}">下载</button>
+      <button class="act del" data-name="${s.name}">删除</button></li>`).join('');
+  ul.querySelectorAll('button.view').forEach(b => b.addEventListener('click', () => viewDoc(b.dataset.name)));
+  ul.querySelectorAll('button[data-dl]').forEach(b =>
+    b.addEventListener('click', () => location.href =
+      `/api/specs/${current}/download/${encodeURIComponent(b.dataset.dl)}`));
+  ul.querySelectorAll('button.del').forEach(b => b.addEventListener('click', () => delDoc(b.dataset.name)));
+}
+
+async function viewDoc(name) {
+  const r = await fetch(`/api/specs/${current}/file/${encodeURIComponent(name)}`);
+  if (!r.ok) { toast('加载失败'); return; }
+  $('docTitle').textContent = name;
+  $('docContent').textContent = await r.text();
+  $('docModal').hidden = false;
+}
+
+async function delDoc(name) {
+  if (!confirm(`确认删除规范文档「${name}」？`)) return;
+  const r = await fetch(`/api/specs/${current}/file/${encodeURIComponent(name)}`, { method: 'DELETE' });
+  if (r.status === 401) { toast('会话过期，请重新登录'); location.reload(); return; }
+  if (r.ok) { toast('已删除'); loadSpecs(current); }
+  else { const d = await r.json(); toast(d.detail || '删除失败'); }
+}
+
+async function uploadDoc(file) {
+  if (!file) return;
+  if (!file.name.toLowerCase().endsWith('.md')) { toast('仅支持 .md 文件'); return; }
+  const fd = new FormData();
+  fd.append('file', file);
+  const r = await fetch(`/api/specs/${current}/upload`, { method: 'POST', body: fd });
+  if (r.status === 401) { toast('会话过期，请重新登录'); location.reload(); return; }
+  const d = await r.json();
+  if (!r.ok) { toast(d.detail || '上传失败'); return; }
+  toast('上传成功：' + file.name);
+  loadSpecs(current);
+}
+
+/* ---------- 事件绑定 ---------- */
+$('loginBtn').addEventListener('click', doLogin);
+$('p').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+$('logoutBtn').addEventListener('click', doLogout);
+$('docClose').addEventListener('click', () => $('docModal').hidden = true);
+$('docModal').addEventListener('click', e => { if (e.target.id === 'docModal') $('docModal').hidden = true; });
+
+const dz = $('dropZone'), fi = $('fileInput');
+dz.addEventListener('click', () => fi.click());
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('hover'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('hover'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('hover'); uploadDoc(e.dataTransfer.files[0]); });
+fi.addEventListener('change', () => { uploadDoc(fi.files[0]); fi.value = ''; });
+
+/* 已有会话则直接进后台，否则显示登录页 */
+checkSession().then(admin => { if (admin) enterAdmin(); });
+</script>
+</body>
+</html>

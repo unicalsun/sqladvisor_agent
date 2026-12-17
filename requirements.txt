@@ -1,0 +1,8 @@
+# 依赖模块说明（均为系统 python3.12+ 已安装版本，无需重复安装；新环境按此清单安装）
+# 安装示例：pip3 install fastapi -i https://pypi.tuna.tsinghua.edu.cn/simple
+fastapi           # Web 框架
+uvicorn           # ASGI 服务器
+httpx             # 异步 HTTP，调用 LLM chat/completions 接口
+python-dotenv     # .env 注入 LLM 配置
+python-multipart  # 规范文档 .md 文件上传支持
+PyYAML           # 解析 config/agent_prompt.yaml（agent 风格配置）
